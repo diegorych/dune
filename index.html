@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Zonda</title>
+<meta name="claude:search" content="Zonda is a 3D browser game in Spanish. You ride a giant round-bodied desert beast armoured in tortoise-like shell plates, with a huge snapping beak, across dunes, eat blue desert agave plants to grow longer, and leap over your own body to survive, in the tradition of snake games. It shows a cinematic burnt-orange desert full of blowing dust under a hazy low sun, with loose stones, sand trails, a storm wall and a cold night.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Big+Shoulders+Display:wght@700;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff3e6;--deep:#24120a;--glow:#efc587;--red:#e0304a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#5c3219;color:var(--ink);font:500 17px/1.5 Barlow,"Segoe UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+.num,h1,h2{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;line-height:.86;margin:0}
+button{font:600 17px/1 Barlow,sans-serif;color:var(--deep);background:var(--ink);border:0;min-height:48px;padding:0 26px;border-radius:4px;cursor:pointer}
+button:hover{background:var(--glow)}
+button:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+kbd{font:600 14px/1 Barlow,sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:3px 7px;margin-right:6px;white-space:nowrap}
+[hidden]{display:none!important}
+.panel{position:fixed;inset:auto 0 0 0;padding:max(24px,5vh) max(24px,5vw);background:linear-gradient(#24120a00,#24120ac9 60%)}
+.panel h1{font-size:clamp(76px,15vw,190px);margin-left:-.03em}
+.panel h2{font-size:clamp(56px,11vw,130px)}
+.panel p{max-width:46ch;margin:14px 0 18px;text-wrap:pretty}
+.row{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}
+.keys span{white-space:nowrap}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 10px #24120a99}
+#score{position:absolute;left:24px;top:18px}
+#score .num{font-size:clamp(54px,9vw,92px)}
+#score small{font-size:15px;display:block;margin-top:6px}
+#combo{position:absolute;right:24px;top:68px;text-align:right;opacity:0;transition:opacity .25s}
+#combo .num{font-size:60px;color:var(--glow)}
+#combo i{display:block;height:4px;width:110px;margin:8px 0 0 auto;background:var(--glow);transform-origin:right}
+#charge{position:absolute;left:50%;bottom:26px;width:min(300px,42vw);transform:translateX(-50%);text-align:center;font-size:14px}
+#charge b{display:block;height:8px;background:#24120a88;border-radius:4px;overflow:hidden;margin-bottom:5px;position:relative}
+#charge b i{position:absolute;inset:0;background:var(--ink);transform-origin:left}
+#charge b::after{content:"";position:absolute;left:45%;top:0;bottom:0;width:2px;background:var(--deep)}
+#radar{position:absolute;left:20px;bottom:20px;width:128px;height:128px}
+#pop{position:absolute;left:0;right:0;top:25%;text-align:center}
+#pop .num{font-size:clamp(34px,6vw,64px);display:block;animation:pop 1.3s both}
+@keyframes pop{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+#warn{position:absolute;left:0;right:0;top:17%;text-align:center;font-weight:600;font-size:20px}
+#tools{position:fixed;right:16px;top:14px;display:flex;gap:8px;z-index:3}
+#tools button,.touch button{background:#24120a80;color:var(--ink);min-height:44px;padding:0 14px;font-size:15px}
+.touch{position:fixed;right:16px;bottom:20px;display:none;gap:10px;z-index:2}
+.touch button{width:84px;height:84px;border-radius:50%;padding:0}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:#5c3219;text-align:center;z-index:5;padding:24px;transition:opacity .8s}
+#load h2{font-size:80px}
+@media(pointer:coarse){.touch.on{display:flex}#charge{bottom:auto;top:72px;left:auto;right:16px;transform:none}#combo{top:122px}.keys{display:none!important}#radar{width:104px;height:104px}}
+@media(prefers-reduced-motion:reduce){#pop .num{animation-name:fade}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Desierto en 3D"></canvas>
+<div id="load"><h2>ZONDA</h2><p id="loadmsg">Levantando las dunas…</p></div>
+
+<div id="hud" hidden>
+  <div id="score"><div class="num" id="pts">0</div><small id="sub">Récord 0</small></div>
+  <div id="combo"><div class="num" id="mul">×2</div><i id="cbar"></i></div>
+  <div id="warn" hidden>La tormenta te está tragando. ¡Girá!</div>
+  <div id="pop" aria-live="polite"></div>
+  <canvas id="radar" width="256" height="256"></canvas>
+  <div id="charge"><b><i id="cfill"></i></b>Impulso</div>
+</div>
+
+<section class="panel" id="title" hidden>
+  <h1>ZONDA</h1>
+  <p>Montá a la zonda, la bestia del desierto, y buscá las pencas azules, su alimento. Cada una la hace más larga, y chocar con su cuerpo es el final. Cuando te encierres, saltá por encima.</p>
+  <div class="row"><button id="play">Cabalgar</button>
+  <div class="row keys"><span><kbd>←</kbd><kbd>→</kbd>girar</span><span><kbd>Espacio</kbd>saltar</span><span><kbd>Shift</kbd>acelerar</span></div></div>
+</section>
+
+<section class="panel" id="over" hidden>
+  <h2 id="opts">0</h2>
+  <p id="omsg"></p>
+  <div class="row"><button id="again">Volver a cabalgar</button><span class="keys"><kbd>Enter</kbd></span></div>
+</section>
+
+<section class="panel" id="paused" hidden>
+  <h2>Pausa</h2><p>La zonda te espera.</p>
+  <button id="resume">Seguir</button>
+</section>
+
+<div id="tools"><button id="mute" aria-pressed="false">Silenciar</button><button id="pause" hidden>Pausa</button></div>
+<div class="touch" id="touch"><button id="tboost">Acelerar</button><button id="tjump">Saltar</button></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>

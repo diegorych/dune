@@ -1,0 +1,9 @@
+ZONDA - codigo fuente
+Para jugar sin instalar nada: abri zonda.html con doble clic.
+Para editar: esta carpeta necesita un servidor local e internet (baja three.js de un CDN).
+  cd zonda && python3 -m http.server 8000   ->  http://localhost:8000
+js/game.js     reglas, camara, controles (las perillas estan arriba, en K)
+js/creature.js la bestia y el jinete
+js/sand.js     arena y polvo      js/flora.js  pencas, restos y aves
+js/world.js    dunas              js/shaders.js cielo, suelo, tormenta
+js/audio.js    sonido
